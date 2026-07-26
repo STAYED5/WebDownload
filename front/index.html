@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#111111">
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Outfit:wght@100..900&display=swap"
+        rel="stylesheet">
+
+    <title>LastNight</title>
+</head>
+
+<body>
+    <section class="topside"></section>
+    <div class="header">
+        <div class="contentHeader">
+            <h1 class="titleHome">
+                LastNight
+            </h1>
+            <!-- <div class="find">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="url" placeholder="https://www.LastNight.com/">
+            </div> -->
+            <!-- <button class="btn-buscar" onclick="buscar()">
+                buscar
+            </button> -->
+            <!-- <div class="salir">
+                <div class="iconU"></div>
+            </div> -->
+        </div>
+    </div>
+
+    <main class="">
+        <div class="relative">
+            <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-0 px-0!">
+                <div class="relative mx-auto w-full max-w-[800px]">
+
+                    <div class="main" id="inicio">
+                        <div id="main-max-100%" class="contentMain">
+
+                            <div class="logo pb-[30px]">
+                                <h1 class="titleInicio">LASTNIGHT</h1>
+                                <p class="subtitle">Descarga de multimedia con Metadatos</p>
+                            </div>
+
+                            <div id="find" class="find">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <input type="text" id="url" placeholder="https://www.LastNight.com/">
+                            </div>
+                        </div>
+
+                        <div id="loader" class="loadercontent" style="display: none;">
+                            <h1>BUSCANDO</h1>
+                            <div class="loader">
+                                <span class="loader-pin"></span>
+                            </div>
+                        </div>
+
+                        <div id="pantalla-progreso" class="pantalla-progreso" style="display: none;">
+                            <img class="miniatura" id="miniatura2"
+                                src="https://www.pokemon.com/static-assets/content-assets/cms2/img/video-games/_tiles/pokemon-champions/2026/03/24/pokemon-champions-169.png?image=q_auto:good,f_webp,w_640&v=1784350847">
+                            <div class="info-mini">
+                                <div class="infoCanal1">
+                                    <h1 class="titulo-m" id="titulo2"></h1>
+                                    <p id="channel2" class="tituloCanal"></p>
+                                </div>
+                                <div class="progress-bar-container">
+                                    <div id="spinner" class="spinner">
+                                        <p id="estatusdescarga">Descarga en curso...</p>
+                                        <div id="spinner-ring" class="spinner-ring"></div>
+                                    </div>
+                                    <div class="progress-bg">
+                                        <div id="progress-fill" class="progress-fill"></div>
+                                    </div>
+                                    <div id="progress-text" class="progress-text">0%</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="info">
+                            <div id="resultado" class="resultado" style="display: none;">
+
+                                <div class="stock" src="https://i.ytimg.com/vi/O1wUdB7MQbI/maxresdefault.jpg">
+                                    <img class="miniatura" id="miniatura" src="">
+                                    <div class="info-mini">
+                                        <div class="infoCanal1">
+                                            <h1 class="titulo-m" id="titulo"></h1>
+                                            <p id="channel" class="tituloCanal"></p>
+                                        </div>
+                                        <div class="infoCanal2">
+                                            <p>
+                                            <p id="duration" class="duration"></p>
+                                            </p>
+                                            <p class="duration">
+                                            <p id="año" class="duration"></p>
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <h1 class="titleDownload">Descargar como:</h1>
+                                <div class="contentmetodos">
+
+                                    <div id="contentAudios" class="contentaudios">
+                                        <h2>Audios</h2>
+                                        <div id="l1" class="options"></div>
+                                    </div>
+
+                                    <div id="contentVideos" class="contentvi">
+                                        <h2>Videos</h2>
+                                        <div id="l2" class="options"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+
+
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- <div id="pantalla-progreso" class="pantalla-progreso" style="display: none;">
+
+        <div id="spinner" class="spinner">
+            <div id="spinner-ring" class="spinner-ring"></div>
+            <p id="estatusdescarga">Descarga en curso...</p>
+        </div>
+
+        <div class="progress-bar-container">
+            <div class="progress-bg">
+                <div id="progress-fill" class="progress-fill"></div>
+            </div>
+            <div id="progress-text" class="progress-text">0%</div>
+        </div>
+    </div>
+
+    <div class="info">
+        <div id="resultado" class="resultado" style="display: none;">
+            <div class="stock" src="https://i.ytimg.com/vi/O1wUdB7MQbI/maxresdefault.jpg">
+                <img class="miniatura" id="miniatura" src="">
+                <div class="info-mini">
+                    <div class="infoCanal1">
+                        <h1 class="titulo-m" id="titulo"></h1>
+                        <p id="channel" class="tituloCanal"></p>
+                    </div>
+                    <div class="infoCanal2">
+                        <p>
+                        <p id="duration" class="duration"></p>
+                        </p>
+                        <p class="duration">
+                        <p id="año" class="duration"></p>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <h1 class="titleDownload">Descargar como:</h1>
+            <div class="contentmetodos">
+
+                <div id="contentAudios" class="contentaudios">
+                    <h2>Audios</h2>
+                    <div id="l1" class="options"></div>
+                </div>
+
+                <div id="contentVideos" class="contentvi">
+                    <h2>Videos</h2>
+                    <div id="l2" class="options"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="loader" class="loadercontent" style="display: none;">
+        <div class="loader">
+            <span class="loader-pin"></span>
+        </div>
+        <h1>Cargando...</h1>
+    </div> -->
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="app.js"></script>
+</body>
+
+
+</html>
