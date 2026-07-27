@@ -9,26 +9,27 @@ const progresoTitulo = document.getElementById("progreso-titulo");
 const progresoDuracion = document.getElementById("progreso-duracion");
 const progressFill = document.getElementById("progress-fill");
 const progressText = document.getElementById("progress-text");
-const progressOut = document.getElementById("estatusdescarga");
+const estatusProgress = document.getElementById("estatusdescarga");
+const booxSpinner = document.getElementById("spinner");
 const spinnerRing = document.getElementById("spinner-ring");
 
-/*WebSocket*/
+//WebSocket
 const socket = io();
 
 socket.on("connect", () => {
   console.log(socket.id);
 });
 
-socket.on("progreso", (porcentaje) => {
-  console.log(porcentaje);
+socket.on("progreso", (datos) => {
+  console.log(datos);
 
-  progressFill.style.width = porcentaje + "%";
-
-  progressText.textContent = porcentaje + "%";
-
-  if (porcentaje >= 100) {
+  progressFill.style.width = datos.porcentaje + "%";
+  progressText.textContent = datos.porcentaje + "%";
+  estatusProgress.textContent = datos.estado;
+  if (datos.porcentaje >= 100) {
     spinnerRing.style.display = "none";
-    progressOut.textContent = "¡Descarga completada!";
+    booxSpinner.classList.add("end");
+    estatusProgress.textContent = datos.estado;
   }
 });
 
@@ -183,10 +184,7 @@ async function descargarVideo(formato, tieneAudio) {
   const url = document.getElementById("url").value;
   mostrarResultado.style.display = "none";
   pantallaProgreso.style.display = "";
-  if (pantallaProgreso.style.display === "") {
-    progressText.textContent = "0%";
-    progressFill.style.width = "0%";
-  }
+
   const respuesta = await fetch("/download/video", {
     method: "POST",
 
@@ -231,10 +229,6 @@ async function descargarAudio() {
 
   mostrarResultado.style.display = "none";
   pantallaProgreso.style.display = "";
-  if (pantallaProgreso.style.display === "") {
-    progressText.textContent = "0%";
-    progressFill.style.width = "0%";
-  }
 
   const respuesta = await fetch("/download/audio", {
     method: "POST",

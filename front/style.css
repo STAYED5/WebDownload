@@ -1195,6 +1195,10 @@ footer {
   z-index: 1000;
 }
 
+.spinner.end {
+  justify-content: center;
+}
+
 .spinner-ring {
   width: 20px;
   height: 20px;
@@ -1208,6 +1212,7 @@ footer {
 .spinner p {
   color: rgb(255, 255, 255);
   font-family: "outfit", sans-serif;
+  margin-bottom: 8px;
   font-weight: 500;
   font-size: 15px;
 }
