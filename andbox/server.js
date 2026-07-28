@@ -7,9 +7,8 @@ const fs = require("fs");
 const http = require("http");
 const servidor = http.createServer(app);
 const { Server } = require("socket.io");
-const { stderr } = require("process");
+const { stderr, stdout } = require("process");
 const ytDlp = path.join(__dirname, "src", "yt-dlp.exe");
-
 const io = new Server(servidor, {
   cors: {
     origin: "*",
@@ -21,6 +20,24 @@ io.on("connection", (socket) => {
 
   socket.on("disconnect", () => {
     console.log("Cliente desconectado");
+  });
+});
+
+let usuariosConectados = 0;
+
+io.on("connection", (socket) => {
+  usuariosConectados++;
+
+  console.log("Cliente conectado:", socket.id);
+
+  io.emit("usuarios", usuariosConectados);
+
+  socket.on("disconnect", () => {
+    usuariosConectados--;
+
+    console.log("Cliente desconectado");
+
+    io.emit("usuarios", usuariosConectados);
   });
 });
 
@@ -39,7 +56,7 @@ app.post("/info", (req, res) => {
   console.log("Iniciando Busqueda");
   console.log(url);
 
-  exec(`${ytDlp} -J "${url}"`, (err, stdout, stderr) => {
+  exec(`${ytDlp} -J "${url}"`, { windowsHide: true }, (err, stdout, stderr) => {
     if (err) {
       console.log(err);
       return res.status(500).json({
@@ -114,17 +131,21 @@ app.post("/download/video", (req, res) => {
   const nombreSeguro = titulo.replace(/[<>:"/\\|?*]/g, "-");
   const ruta = path.join(__dirname, "temp", `${nombreSeguro}.mp4`);
   const selector = tieneAudio ? formato : `${formato}+bestaudio`;
-  const proceso = spawn(ytDlp, [
-    "-f",
-    selector,
-    "-N",
-    "8",
-    "--merge-output-format",
-    "mp4",
-    "-o",
-    ruta,
-    url,
-  ]);
+  const proceso = spawn(
+    ytDlp,
+    [
+      "-f",
+      selector,
+      "-N",
+      "8",
+      "--merge-output-format",
+      "mp4",
+      "-o",
+      ruta,
+      url,
+    ],
+    { windowsHide: true },
+  );
 
   let progreso = 0;
 
@@ -217,6 +238,10 @@ app.post("/download/video", (req, res) => {
       estado: "¡Descarga completada!",
     });
 
+    io.to(socketId).emit("ultima-descarga", {
+      titulo,
+    });
+
     console.log("¡Descarga completada!");
     res.download(ruta, () => {
       fs.unlink(ruta, () => {});
@@ -240,40 +265,44 @@ app.post("/download/audio", (req, res) => {
   const nombreSeguro = titulo.replace(/[<>:"/\\|?*]/g, "-");
   const ruta = path.join(__dirname, "temp", `${nombreSeguro}.mp3`);
 
-  const proceso = spawn(ytDlp, [
-    "-x",
-    "--audio-format",
-    "mp3",
-    "--audio-quality",
-    "0",
-    "--embed-thumbnail",
-    "--embed-metadata",
-    "--add-metadata",
-    "--embed-chapters",
-    "--parse-metadata",
-    "playlist_index:%(track_number)s",
-    "--parse-metadata",
-    "title:%(meta_title)s",
-    "--parse-metadata",
-    "uploader:%(artist)s",
-    "--replace-in-metadata",
-    "artist",
-    " - ",
-    ", ",
-    "--replace-in-metadata",
-    "artist",
-    " & ",
-    ", ",
-    "--retries",
-    "10",
-    "--fragment-retries",
-    "10",
-    "-N",
-    "8",
-    "-o",
-    ruta,
-    url,
-  ]);
+  const proceso = spawn(
+    ytDlp,
+    [
+      "-x",
+      "--audio-format",
+      "mp3",
+      "--audio-quality",
+      "0",
+      "--embed-thumbnail",
+      "--embed-metadata",
+      "--add-metadata",
+      "--embed-chapters",
+      "--parse-metadata",
+      "playlist_index:%(track_number)s",
+      "--parse-metadata",
+      "title:%(meta_title)s",
+      "--parse-metadata",
+      "uploader:%(artist)s",
+      "--replace-in-metadata",
+      "artist",
+      " - ",
+      ", ",
+      "--replace-in-metadata",
+      "artist",
+      " & ",
+      ", ",
+      "--retries",
+      "10",
+      "--fragment-retries",
+      "10",
+      "-N",
+      "8",
+      "-o",
+      ruta,
+      url,
+    ],
+    { windowsHide: true },
+  );
 
   let progreso = 0;
 
@@ -346,6 +375,9 @@ app.post("/download/audio", (req, res) => {
       estado: "¡Descarga completada!",
     });
 
+    io.to(socketId).emit("ultima-descarga", {
+      titulo,
+    });
     console.log("¡Descarga completada!");
 
     res.download(ruta, () => {

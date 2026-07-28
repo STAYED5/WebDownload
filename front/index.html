@@ -9,11 +9,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+      rel="stylesheet"
+    />
+    <link
       href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Outfit:wght@100..900&display=swap"
       rel="stylesheet"
     />
-
     <title>NOXCORE</title>
+    
   </head>
 
   <body>
@@ -22,38 +26,42 @@
         <span class="text-neon">NOXCORE</span>
       </div>
 
-      <!-- <div class="nav-title">DESCARGAS</div>
-
-        <button class="btn-glow" onclick="goBack()">
-          <i class="fa-solid fa-arrow-left"></i>
-          <span class="btn-text">Regresar</span>
-        </button>
-      </div> -->
+      <!-- <div class="nav-title">DESCARGAS</div> -->
+      <button class="btn-glow" onclick="back()">
+        <i class="fa-solid fa-arrow-left"></i>
+        <span class="btn-text">Regresar</span>
+      </button>
     </nav>
 
     <main id="dashboard-view" class="container">
       <section class="controls-section">
-        <div class="search-bar">
-          <i class="fa-solid fa-magnifying-glass"></i>
-          <input
-            type="text"
-            id="url"
-            placeholder="https://www.LastNight.com/"
-          />
+        <div class="loadspinner">
+          <div class="search-bar">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input
+              type="text"
+              id="url"
+              placeholder="https://www.noxcore.music.com/"
+            />
+          </div>
+          <div id="spinnerLoad" class="spinnerLoad" style="display: none"></div>
         </div>
 
         <button class="btn-glow" onclick="openAccessModal()">
-          <i class="fa-solid fa-qrcode"></i> Agregar Api
+          <i class="fa-regular fa-file-powerpoint"></i> Agregar Api
         </button>
       </section>
 
-      <section class="table-container">
+      <section id="tableContainer" class="table-container active">
+
+        
         <div id="loader" class="loadercontent" style="display: none">
           <h1>BUSCANDO</h1>
           <div class="loader">
             <span class="loader-pin"></span>
           </div>
         </div>
+
         <div class="info">
           <div id="resultado" class="resultado" style="display: none">
             <div
@@ -93,10 +101,11 @@
             </div>
           </div>
         </div>
+
         <div
           id="pantalla-progreso"
           class="pantalla-progreso"
-          style="display: none"
+          
         >
           <img
             class="miniatura"
@@ -120,59 +129,44 @@
             </div>
           </div>
         </div>
+
       </section>
 
       <section class="stats-grid">
         <div class="stat-card">
           <div class="stat-header">
-            <span>Miembros Activos</span>
-            <i class="fa-solid fa-users stat-icon"></i>
+            <span>Ultima descarga</span>
+            <i class="fa-solid fa-download stat-icon"></i>
           </div>
-          <div class="stat-value" id="stat-active">0</div>
-          <div class="stat-change text-green">
-            <i class="fa-solid fa-arrow-trend-up"></i> +12% este mes
-          </div>
+          <div class="stat-value" id="lastTitle"></div>
+          <div class="stat-change text-green">noxcore</div>
         </div>
 
         <div class="stat-card">
           <div class="stat-header">
-            <span>Ingresos del Mes</span>
-            <i class="fa-solid fa-wallet stat-icon"></i>
+            <span>Fecha</span>
+            <i class="fa-solid fa-calendar stat-icon"></i>
           </div>
-
-          <div class="stat-value" id="stat-income">$0</div>
-          <div class="stat-change text-green">
-            <i class="fa-solid fa-arrow-trend-up"></i> +5.2% vs anterior
-          </div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-header">
-            <span>Vencidas Hoy</span>
-            <i
-              class="fa-solid fa-triangle-exclamation stat-icon"
-              style="color: var(--red)"
-            ></i>
-          </div>
-
-          <div class="stat-value text-red" id="stat-expired">0</div>
-          <div class="stat-change text-red">
-            <i class="fa-solid fa-circle-exclamation"></i> Requiere atención
-          </div>
+          <div class="stat-value" id="last-format"></div>
+          <div class="stat-change text-green">Formatos Mejorados</div>
         </div>
 
         <div class="stat-card">
           <div class="stat-header">
-            <span>Renovaciones Sem.</span>
-            <i
-              class="fa-solid fa-rotate stat-icon"
-              style="color: var(--yellow)"
-            ></i>
+            <span>Velocidad </span>
+            <i class="fa-solid fa-triangle-exclamation stat-icon"></i>
           </div>
+          <div class="stat-value" id="lastSpeed"></div>
+          <div class="stat-change"></div>
+        </div>
 
-          <div class="stat-value" id="stat-renewals">0</div>
-          <div class="stat-change text-green">
-            <i class="fa-solid fa-arrow-trend-up"></i> Buen ritmo
+        <div class="stat-card">
+          <div class="stat-header">
+            <span>Usuarios Conectados</span>
+            <i class="fa-solid fa-cloud stat-icon"></i>
           </div>
+          <div class="stat-value" id="lastStatus"></div>
+          <div class="stat-change text-green">Server Conected</div>
         </div>
       </section>
     </main>
@@ -245,46 +239,34 @@
       </div>
     </div>
 
-    <div class="modal-overlay" id="delete-modal">
-      <div
-        class="modal-content"
-        style="
-          border-color: var(--red);
-          box-shadow: 0 0 30px rgba(255, 45, 85, 0.2);
-        "
-      >
-        <button class="modal-close" onclick="closeModal('delete-modal')">
+    <div class="modal-overlay" id="cargarUrl">
+      <div class="modal-content">
+        <button class="modal-close" onclick="closeModal('cargarUrl')">
           <i class="fa-solid fa-xmark"></i>
         </button>
-        <h2 class="modal-title text-red">
-          <i class="fa-solid fa-triangle-exclamation"></i> Confirmar Eliminación
-        </h2>
+
+        <h2 class="modal-title">Enlace detectado</h2>
         <p style="color: var(--text-sec); margin-bottom: 10px">
-          ¿Estás seguro de que deseas eliminar permanentemente a
-          <strong id="delete-member-name" class="text-main"></strong>?
+          NoxCore detectó un enlace en tu portapapeles.
         </p>
-        <p style="color: var(--red); font-size: 0.85em; margin-bottom: 25px">
-          Esta acción no se puede deshacer.
+        <p style="color: var(--green); font-size: 0.85em; margin-bottom: 25px">
+          ¿Quieres usarlo para iniciar una nueva descarga?
         </p>
 
         <div style="display: flex; gap: 15px">
           <button
             class="btn-glow"
-            style="
-              flex: 1;
-              border-color: var(--text-sec);
-              color: var(--text-sec);
-            "
-            onclick="closeModal('delete-modal')"
+            style="flex: 1; border-color: var(--text-sec)"
+            onclick="closeModal('cargarUrl')"
           >
-            Cancelar
+            Omitir
           </button>
           <button
             class="btn-glow"
-            style="flex: 1; border-color: var(--red); color: var(--red)"
-            onclick="processDelete()"
+            style="flex: 1; border-color: var(--green); color: var(--green)"
+            onclick="cargarEnlace()"
           >
-            Eliminar
+            Cargar
           </button>
         </div>
       </div>

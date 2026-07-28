@@ -12,10 +12,21 @@ const progressText = document.getElementById("progress-text");
 const estatusProgress = document.getElementById("estatusdescarga");
 const booxSpinner = document.getElementById("spinner");
 const spinnerRing = document.getElementById("spinner-ring");
+const tableContainer = document.getElementById("tableContainer");
+const lastTitle = document.getElementById("lastTitle");
+const lastStatus = document.getElementById("lastStatus");
+const lastSpeed = document.getElementById("lastSpeed");
+const lastFormat = document.getElementById("last-format");
+const fecha = new Date().toLocaleString("es-VE", {
+  day: "2-digit",
+  month: "long",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
 
 //WebSocket
 const socket = io();
-
 socket.on("connect", () => {
   console.log(socket.id);
 });
@@ -33,14 +44,47 @@ socket.on("progreso", (datos) => {
   }
 });
 
+socket.on("usuarios", (cantidad) => {
+  lastStatus.textContent = cantidad;
+});
+
+socket.on("ultima-descarga", (data) => {
+  lastTitle.textContent = data.titulo;
+});
+
 /*Ajustes del Input*/
 input.focus();
 input.addEventListener("keydown", (e) => {
   if (e.key === "Enter") {
     e.preventDefault();
+    input.blur();
     buscar();
   }
 });
+
+input.addEventListener("focus", detectarClipboard, { once: true });
+
+async function detectarClipboard() {
+  try {
+    const texto = await navigator.clipboard.readText();
+    if (texto) {
+      document.getElementById("cargarUrl").classList.add("active");
+    }
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+async function cargarEnlace() {
+  const texto = await navigator.clipboard.readText();
+  input.value = texto;
+  closeModal("cargarUrl");
+}
+
+lastFormat.textContent = fecha;
+
+let tituloVideo = "";
+let idVideo = "";
 
 //Modal Funcion
 function openAccessModal() {
@@ -65,15 +109,21 @@ function closeModal(modalId) {
   }
 }
 
-/* */
-let tituloVideo = "";
-let idVideo = "";
+//Funciones del sistema
+function back() {
+  mostrarResultado.style.display = "none";
+  pantallaProgreso.style.display = "none";
+  document.getElementById("url").value = "";
+  if (tableContainer.classList.contains("active")) {
+    tableContainer.classList.remove("active");
+    void tableContainer.offsetWidth;
+    tableContainer.classList.add("end");
+  }
+}
 
 async function buscar() {
-  mostrarResultado.style.display = "none";
-  mostrarLoader.style.display = "";
-
   const url = document.getElementById("url").value;
+  document.getElementById("spinnerLoad").style.display = "";
 
   const respuesta = await fetch("/info", {
     method: "POST",
@@ -89,7 +139,19 @@ async function buscar() {
   const minutos = Math.floor(datos.duracion / 60);
   const segundos = (datos.duracion % 60).toString().padStart(2, "0");
   tituloVideo = datos.titulo;
+
   console.log(idVideo);
+  if (datos) {
+    tableContainer.classList.remove("end");
+    void tableContainer.offsetWidth;
+    tableContainer.classList.add("active");
+    document.getElementById("spinnerLoad").classList.remove("end");
+    document.getElementById("spinnerLoad").classList.add("active");
+    setTimeout(() => {
+      document.getElementById("resultado").style.display = "";
+      document.getElementById("spinnerLoad").style.display = "none";
+    }, 500);
+  }
 
   document.getElementById("titulo").textContent = datos.titulo;
   document.getElementById("miniatura").src = datos.thumbnail;
@@ -102,7 +164,6 @@ async function buscar() {
     `Duracion: ${minutos}:${segundos}`;
 
   loader.style.display = "none";
-  document.getElementById("resultado").style.display = "";
 
   const mejorAudio = datos.formatos
     .filter((f) => f.acodec !== "none")
@@ -151,7 +212,6 @@ async function buscar() {
 
   function render(lista, accion) {
     let html = "";
-
     lista.forEach((formato) => {
       html += `
             <button class="bto"
@@ -210,6 +270,7 @@ async function descargarVideo(formato, tieneAudio) {
   }
 
   const blob = await respuesta.blob();
+  localStorage.setItem("ultimaDescarga", tituloVideo);
   const enlace = URL.createObjectURL(blob);
   const a = document.createElement("a");
 
@@ -221,6 +282,8 @@ async function descargarVideo(formato, tieneAudio) {
 
   setTimeout(() => {
     pantallaProgreso.style.display = "none";
+    tableContainer.classList.remove("active");
+    tableContainer.classList.add("end");
   }, 3000);
 }
 
@@ -253,6 +316,7 @@ async function descargarAudio() {
   }
 
   const blob = await respuesta.blob();
+  localStorage.setItem("ultimaDescarga", tituloVideo);
   const enlace = URL.createObjectURL(blob);
   const a = document.createElement("a");
 
@@ -264,8 +328,14 @@ async function descargarAudio() {
   document.getElementById("url").value = "";
   setTimeout(() => {
     pantallaProgreso.style.display = "none";
+    tableContainer.classList.remove("active");
+    tableContainer.classList.add("end");
   }, 3000);
 }
+
+const ultimaDescarga = localStorage.getItem("ultimaDescarga");
+
+lastTitle.textContent = ultimaDescarga || "Ninguna descarga";
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
