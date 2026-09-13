@@ -4,11 +4,18 @@ const cors = require("cors");
 const app = express();
 const path = require("path");
 const fs = require("fs");
+const options = {
+  key: fs.readFileSync("./certs/localhost-key.pem"),
+  cert: fs.readFileSync("./certs/localhost.pem"),
+};
+
 const http = require("http");
-const servidor = http.createServer(app);
+const https = require("https");
+const servidor = https.createServer(options, app);
 const { Server } = require("socket.io");
 const { stderr, stdout } = require("process");
 const ytDlp = path.join(__dirname, "src", "yt-dlp.exe");
+
 const io = new Server(servidor, {
   cors: {
     origin: "*",
@@ -386,6 +393,6 @@ app.post("/download/audio", (req, res) => {
   });
 });
 
-servidor.listen(3000, () => {
+servidor.listen(3000, "0.0.0.0", () => {
   console.log("Servidor iniciado");
 });

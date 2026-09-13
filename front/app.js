@@ -173,7 +173,7 @@ async function buscar() {
   const audios = [
     {
       calidad: "Maxima Calidad",
-      acodec: "MP3",
+      acodec:"MP3",
       tamaño: mejorAudio.filesize
         ? `${(mejorAudio.filesize / 1024 / 1024).toFixed(2)} MB`
         : "Desconocido",
@@ -211,6 +211,7 @@ async function buscar() {
   const l2 = document.getElementById("l2");
 
   function render(lista, accion) {
+
     let html = "";
     lista.forEach((formato) => {
       html += `
@@ -223,7 +224,7 @@ async function buscar() {
                       <p>${
                         formato.tieneVideo
                           ? `${formato.vcodec} • ${formato.fps} FPS`
-                          : formato.acodec
+                          :formato.acodec
                       }</p>
                     </div>
                 <div>

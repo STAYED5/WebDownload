@@ -1,6 +1,6 @@
 {
-  "name": "LastNight",
-  "short_name": "LastNight",
+  "name": "NoxCore",
+  "short_name": "NoxCore",
   "description": "Descargador personal de audio y video.",
   "start_url": "/",
   "scope": "/",

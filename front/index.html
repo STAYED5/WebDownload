@@ -16,8 +16,7 @@
       href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Outfit:wght@100..900&display=swap"
       rel="stylesheet"
     />
-    <title>NOXCORE</title>
-    
+    <title>NoxCore</title>
   </head>
 
   <body>
@@ -52,9 +51,7 @@
         </button>
       </section>
 
-      <section id="tableContainer" class="table-container active">
-
-        
+      <section id="tableContainer" class="table-container">
         <div id="loader" class="loadercontent" style="display: none">
           <h1>BUSCANDO</h1>
           <div class="loader">
@@ -78,24 +75,26 @@
                   <h1 class="titulo-m" id="titulo">Pokemon Champions</h1>
                   <p id="channel" class="tituloCanal">Nintendo</p>
                 </div>
-                <div class="infoCanal2">
-                  <p></p>
-                  <p id="duration" class="duration">3:20</p>
-
-                  <p class="duration"></p>
-                  <p id="año" class="duration">2025</p>
-                </div>
+              </div>
+              <div class="infoCanal2" style="display: none">
+                <p id="año" class="duration">Año: 2025</p>
+                <p id="duration" class="duration">Duracion: 3:20</p>
               </div>
             </div>
             <h1 class="titleDownload">Descargar como:</h1>
             <div class="contentmetodos">
               <div id="contentAudios" class="contentaudios">
-                <h2>Audios</h2>
+                <div class="mdisplay">
+                  <h2>Audios</h2>
+                </div>
+
                 <div id="l1" class="options"></div>
               </div>
 
               <div id="contentVideos" class="contentvi">
-                <h2>Videos</h2>
+                <div class="mdisplay">
+                  <h2>Videos</h2>
+                </div>
                 <div id="l2" class="options"></div>
               </div>
             </div>
@@ -105,7 +104,7 @@
         <div
           id="pantalla-progreso"
           class="pantalla-progreso"
-          
+          style="display: none"
         >
           <img
             class="miniatura"
@@ -129,7 +128,6 @@
             </div>
           </div>
         </div>
-
       </section>
 
       <section class="stats-grid">
@@ -141,7 +139,6 @@
           <div class="stat-value" id="lastTitle"></div>
           <div class="stat-change text-green">noxcore</div>
         </div>
-
         <div class="stat-card">
           <div class="stat-header">
             <span>Fecha</span>
@@ -150,16 +147,6 @@
           <div class="stat-value" id="last-format"></div>
           <div class="stat-change text-green">Formatos Mejorados</div>
         </div>
-
-        <div class="stat-card">
-          <div class="stat-header">
-            <span>Velocidad </span>
-            <i class="fa-solid fa-triangle-exclamation stat-icon"></i>
-          </div>
-          <div class="stat-value" id="lastSpeed"></div>
-          <div class="stat-change"></div>
-        </div>
-
         <div class="stat-card">
           <div class="stat-header">
             <span>Usuarios Conectados</span>
