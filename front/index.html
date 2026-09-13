@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="manifest" href="manifest.json" />
     <meta name="theme-color" content="#111111" />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=5" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -30,9 +30,22 @@
         <i class="fa-solid fa-arrow-left"></i>
         <span class="btn-text">Regresar</span>
       </button>
+      <button class="btn-glow history-toggle" onclick="toggleHistory()" aria-expanded="false">
+        <i class="fa-solid fa-clock-rotate-left"></i>
+        <span>Historial</span>
+      </button>
     </nav>
 
     <main id="dashboard-view" class="container">
+      <section class="welcome-section">
+        <div>
+          <p class="eyebrow"><i class="fa-solid fa-wave-square"></i> CENTRO DE DESCARGAS</p>
+          <h1>Tu música, <span class="text-neon">a tu ritmo.</span></h1>
+          <p class="welcome-copy">Pega un enlace y elige la calidad que prefieras.</p>
+        </div>
+        <div class="status-pill"><span class="status-dot"></span> Servicio operativo</div>
+      </section>
+
       <section class="controls-section">
         <div class="loadspinner">
           <div class="search-bar">
@@ -42,23 +55,22 @@
               id="url"
               placeholder="https://www.noxcore.music.com/"
             />
+            <button class="search-submit" onclick="buscar()" aria-label="Buscar enlace">
+              <i class="fa-solid fa-arrow-right"></i>
+            </button>
           </div>
           <div id="spinnerLoad" class="spinnerLoad" style="display: none"></div>
         </div>
 
         <button class="btn-glow" onclick="openAccessModal()">
-          <i class="fa-regular fa-file-powerpoint"></i> Agregar Api
+          <i class="fa-solid fa-key"></i> Agregar API
+        </button>
+        <button class="btn-glow playlist-trigger" onclick="openPlaylistModal()">
+          <i class="fa-solid fa-list"></i> Playlist
         </button>
       </section>
 
       <section id="tableContainer" class="table-container">
-        <div id="loader" class="loadercontent" style="display: none">
-          <h1>BUSCANDO</h1>
-          <div class="loader">
-            <span class="loader-pin"></span>
-          </div>
-        </div>
-
         <div class="info">
           <div id="resultado" class="resultado" style="display: none">
             <div
@@ -81,11 +93,17 @@
                 <p id="duration" class="duration">Duracion: 3:20</p>
               </div>
             </div>
-            <h1 class="titleDownload">Descargar como:</h1>
+            <div class="download-heading">
+              <div>
+                <p class="eyebrow">FORMATOS DISPONIBLES</p>
+                <h1 class="titleDownload">Descargar como</h1>
+              </div>
+              <span class="secure-note"><i class="fa-solid fa-shield-halved"></i> Procesamiento seguro</span>
+            </div>
             <div class="contentmetodos">
               <div id="contentAudios" class="contentaudios">
                 <div class="mdisplay">
-                  <h2>Audios</h2>
+                  <h2><i class="fa-solid fa-headphones"></i> Audios</h2>
                 </div>
 
                 <div id="l1" class="options"></div>
@@ -93,7 +111,7 @@
 
               <div id="contentVideos" class="contentvi">
                 <div class="mdisplay">
-                  <h2>Videos</h2>
+                  <h2><i class="fa-solid fa-film"></i> Videos</h2>
                 </div>
                 <div id="l2" class="options"></div>
               </div>
@@ -125,6 +143,9 @@
                 <div id="progress-fill" class="progress-fill"></div>
               </div>
               <div id="progress-text" class="progress-text">0%</div>
+              <button class="stop-download" onclick="detenerDescarga()">
+                <i class="fa-solid fa-stop"></i> Detener descarga
+              </button>
             </div>
           </div>
         </div>
@@ -141,20 +162,45 @@
         </div>
         <div class="stat-card">
           <div class="stat-header">
-            <span>Fecha</span>
-            <i class="fa-solid fa-calendar stat-icon"></i>
+            <span>Descargadas hoy</span>
+            <i class="fa-solid fa-chart-line stat-icon"></i>
           </div>
-          <div class="stat-value" id="last-format"></div>
-          <div class="stat-change text-green">Formatos Mejorados</div>
+          <div class="stat-value" id="todayCount">0 canciones</div>
+          <div class="stat-change text-green">Actividad de hoy</div>
         </div>
         <div class="stat-card">
           <div class="stat-header">
-            <span>Usuarios Conectados</span>
-            <i class="fa-solid fa-cloud stat-icon"></i>
+            <span>Cola activa</span>
+            <i class="fa-solid fa-list-check stat-icon"></i>
           </div>
-          <div class="stat-value" id="lastStatus"></div>
-          <div class="stat-change text-green">Server Conected</div>
+          <div class="stat-value" id="queueCount">0 pendientes</div>
+          <div class="stat-change text-green" id="queueStatus">Lista para descargar</div>
         </div>
+      </section>
+
+      <section id="history-panel" class="history-panel" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">EN ESTE DISPOSITIVO</p>
+            <h2>Historial de descargas</h2>
+          </div>
+          <button class="text-button" onclick="clearHistory()">Limpiar historial</button>
+        </div>
+        <div id="history-list" class="history-list"></div>
+      </section>
+
+      <section id="queue-panel" class="queue-panel" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">DESCARGA SECUENCIAL</p>
+            <h2>Cola de reproducción</h2>
+          </div>
+          <span id="queue-progress-label" class="queue-progress-label">0 / 0</span>
+        </div>
+        <button class="stop-download queue-stop" onclick="detenerDescarga()">
+          <i class="fa-solid fa-stop"></i> Detener cola
+        </button>
+        <div id="queue-list" class="queue-list"></div>
       </section>
     </main>
 
@@ -226,6 +272,36 @@
       </div>
     </div>
 
+    <div class="modal-overlay" id="playlist-modal">
+      <div class="modal-content playlist-modal-content">
+        <button class="modal-close" onclick="closeModal('playlist-modal')">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+        <p class="eyebrow">DESCARGA POR LOTES</p>
+        <h2 class="modal-title">Descargar playlist</h2>
+        <p class="modal-description">Pega el enlace de una playlist. Las canciones se descargarán una por una.</p>
+        <input
+          type="url"
+          id="playlist-input"
+          class="modal-input"
+          placeholder="https://www.youtube.com/playlist?list=..."
+          autocomplete="off"
+        />
+        <div class="playlist-mode" role="group" aria-label="Formato de playlist">
+          <button class="mode-option active" data-mode="audio" onclick="selectPlaylistMode('audio')">
+            <i class="fa-solid fa-headphones"></i> MP3
+          </button>
+          <button class="mode-option" data-mode="video" onclick="selectPlaylistMode('video')">
+            <i class="fa-solid fa-film"></i> MP4
+          </button>
+        </div>
+        <button class="btn-glow playlist-submit" onclick="downloadPlaylist()">
+          <i class="fa-solid fa-list-check"></i> Cargar canciones
+        </button>
+        <p id="playlist-status" class="playlist-status" aria-live="polite"></p>
+      </div>
+    </div>
+
     <div class="modal-overlay" id="cargarUrl">
       <div class="modal-content">
         <button class="modal-close" onclick="closeModal('cargarUrl')">
@@ -264,6 +340,6 @@
     </footer>
 
     <script src="/socket.io/socket.io.js"></script>
-    <script src="app.js"></script>
+    <script src="app.js?v=5"></script>
   </body>
 </html>

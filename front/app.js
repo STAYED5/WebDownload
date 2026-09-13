@@ -1,5 +1,4 @@
 const mostrarResultado = document.getElementById("resultado");
-const mostrarLoader = document.getElementById("loader");
 const contentAudios = document.getElementById("contentAudios");
 const contentVideos = document.getElementById("contentVideos");
 const inicio = document.getElementById("inicio");
@@ -14,9 +13,9 @@ const booxSpinner = document.getElementById("spinner");
 const spinnerRing = document.getElementById("spinner-ring");
 const tableContainer = document.getElementById("tableContainer");
 const lastTitle = document.getElementById("lastTitle");
-const lastStatus = document.getElementById("lastStatus");
-const lastSpeed = document.getElementById("lastSpeed");
-const lastFormat = document.getElementById("last-format");
+const todayCount = document.getElementById("todayCount");
+const queueCount = document.getElementById("queueCount");
+const queueStatus = document.getElementById("queueStatus");
 const fecha = new Date().toLocaleString("es-VE", {
   day: "2-digit",
   month: "long",
@@ -45,7 +44,9 @@ socket.on("progreso", (datos) => {
 });
 
 socket.on("usuarios", (cantidad) => {
-  lastStatus.textContent = cantidad;
+  if (!queueRunning) {
+    queueStatus.textContent = `${cantidad} usuario${cantidad === 1 ? "" : "s"} conectado${cantidad === 1 ? "" : "s"}`;
+  }
 });
 
 socket.on("ultima-descarga", (data) => {
@@ -53,7 +54,7 @@ socket.on("ultima-descarga", (data) => {
 });
 
 /*Ajustes del Input*/
-input.focus();
+input.focus({ preventScroll: true });
 input.addEventListener("keydown", (e) => {
   if (e.key === "Enter") {
     e.preventDefault();
@@ -81,10 +82,224 @@ async function cargarEnlace() {
   closeModal("cargarUrl");
 }
 
-lastFormat.textContent = fecha;
+let playlistQueue = [];
+let queueRunning = false;
+let queueStopRequested = false;
+let cancelRequested = false;
+let currentPlaylistTitle = "Playlist";
 
 let tituloVideo = "";
 let idVideo = "";
+let playlistMode = "audio";
+
+function getHistory() {
+  try {
+    return JSON.parse(localStorage.getItem("historialDescargas") || "[]");
+  } catch (error) {
+    return [];
+  }
+}
+
+function saveToHistory(titulo, formato) {
+  const historial = getHistory().filter((item) => item.titulo !== titulo);
+  historial.unshift({
+    titulo,
+    formato,
+    fecha: new Date().toLocaleDateString("es-VE", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }),
+  });
+  localStorage.setItem("historialDescargas", JSON.stringify(historial.slice(0, 12)));
+  const hoy = new Date().toLocaleDateString("es-VE", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+  todayCount.textContent = `${historial.filter((item) => item.fecha === hoy).length} canciones`;
+  renderHistory();
+}
+
+function renderHistory() {
+  const historial = getHistory();
+  const panel = document.getElementById("history-panel");
+  const lista = document.getElementById("history-list");
+
+  if (!historial.length) {
+    panel.hidden = true;
+    panel.classList.remove("is-visible");
+    return;
+  }
+
+  panel.hidden = false;
+  lista.innerHTML = historial
+    .map(
+      (item) => `
+        <div class="history-item">
+          <strong title="${item.titulo}">${item.titulo}</strong>
+          <span>${item.formato} · ${item.fecha}</span>
+        </div>
+      `,
+    )
+    .join("");
+}
+
+function toggleHistory() {
+  const panel = document.getElementById("history-panel");
+  if (panel.hidden) {
+    panel.hidden = false;
+  }
+  const visible = panel.classList.toggle("is-visible");
+  document.querySelector(".history-toggle").setAttribute("aria-expanded", visible);
+}
+
+function clearHistory() {
+  localStorage.removeItem("historialDescargas");
+  renderHistory();
+}
+
+function openPlaylistModal() {
+  document.getElementById("playlist-modal").classList.add("active");
+  setTimeout(() => document.getElementById("playlist-input").focus(), 100);
+}
+
+function selectPlaylistMode(mode) {
+  playlistMode = mode;
+  document.querySelectorAll(".mode-option").forEach((button) => {
+    button.classList.toggle("active", button.dataset.mode === mode);
+  });
+}
+
+async function downloadPlaylist() {
+  const playlistUrl = document.getElementById("playlist-input").value.trim();
+  const status = document.getElementById("playlist-status");
+  const button = document.querySelector(".playlist-submit");
+
+  if (!playlistUrl) {
+    status.textContent = "Pega primero el enlace de la playlist.";
+    return;
+  }
+
+  button.disabled = true;
+  status.textContent = "Leyendo canciones...";
+
+  try {
+    const respuesta = await fetch("/playlist/info", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: playlistUrl }),
+    });
+
+    if (!respuesta.ok) {
+      const error = await respuesta.json();
+      throw new Error(error.mensaje || "No se pudo leer la playlist.");
+    }
+
+    const datos = await respuesta.json();
+    if (!datos.canciones.length) {
+      throw new Error("No se encontraron canciones en la playlist.");
+    }
+
+    playlistQueue = datos.canciones.map((cancion) => ({
+      ...cancion,
+      estado: "pending",
+    }));
+    closeModal("playlist-modal");
+    currentPlaylistTitle = datos.titulo;
+    renderQueue(currentPlaylistTitle);
+    processQueue();
+  } catch (error) {
+    status.textContent = error.message || "No se pudo preparar la playlist.";
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function renderQueue(titulo = currentPlaylistTitle) {
+  const panel = document.getElementById("queue-panel");
+  const lista = document.getElementById("queue-list");
+  panel.hidden = false;
+  queueCount.textContent = `${playlistQueue.filter((item) => item.estado === "pending").length} pendientes`;
+  document.getElementById("queue-progress-label").textContent =
+    `${playlistQueue.filter((item) => item.estado === "done").length} / ${playlistQueue.length}`;
+  lista.innerHTML = `
+    <div class="queue-title"><i class="fa-solid fa-layer-group"></i> ${titulo}</div>
+    ${playlistQueue.map((item, index) => `
+      <div class="queue-item ${item.estado}" data-queue-index="${index}">
+        <span class="queue-index">${String(item.posicion).padStart(2, "0")}</span>
+        <strong title="${item.titulo}">${item.titulo}</strong>
+        <span class="queue-state">${queueLabel(item.estado)}</span>
+      </div>
+    `).join("")}
+  `;
+}
+
+function queueLabel(estado) {
+  return { pending: "En espera", active: "Descargando", done: "Completada", error: "Error" }[estado];
+}
+
+async function processQueue() {
+  if (queueRunning) return;
+  queueRunning = true;
+  queueStopRequested = false;
+  for (const [index, cancion] of playlistQueue.entries()) {
+    if (queueStopRequested) break;
+    if (cancion.estado === "done") continue;
+    cancion.estado = "active";
+    renderQueue();
+    try {
+      await downloadQueueItem(cancion);
+      cancion.estado = "done";
+      saveToHistory(cancion.titulo, playlistMode === "audio" ? "MP3" : "MP4");
+    } catch (error) {
+      cancion.estado = "error";
+    }
+    renderQueue();
+  }
+  queueRunning = false;
+  queueStatus.textContent = queueStopRequested ? "Cola detenida" : "Cola completada";
+  queueCount.textContent = `${playlistQueue.filter((item) => item.estado === "pending").length} pendientes`;
+}
+
+async function downloadQueueItem(cancion) {
+  const endpoint = playlistMode === "audio" ? "/download/audio" : "/download/video";
+  const body = playlistMode === "audio"
+    ? { url: cancion.url, titulo: cancion.titulo, socketId: socket.id }
+    : { url: cancion.url, titulo: cancion.titulo, formato: "bestvideo", tieneAudio: false, socketId: socket.id };
+  const respuesta = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!respuesta.ok) {
+    const error = await respuesta.json();
+    throw new Error(error.mensaje || "No se pudo descargar la canción.");
+  }
+  const blob = await respuesta.blob();
+  const enlace = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = enlace;
+  anchor.download = `${cancion.titulo}.${playlistMode === "audio" ? "mp3" : "mp4"}`;
+  anchor.click();
+  URL.revokeObjectURL(enlace);
+}
+
+async function detenerDescarga() {
+  cancelRequested = true;
+  queueStopRequested = true;
+  await fetch("/download/cancel", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ socketId: socket.id }),
+  }).catch(() => {});
+  if (queueRunning) {
+    queueStatus.textContent = "Deteniendo cola...";
+  } else {
+    estatusProgress.textContent = "Descarga detenida";
+    pantallaProgreso.style.display = "none";
+  }
+}
 
 //Modal Funcion
 function openAccessModal() {
@@ -123,19 +338,27 @@ function back() {
 
 async function buscar() {
   const url = document.getElementById("url").value;
+  if (!url.trim()) {
+    input.focus();
+    return;
+  }
+
   document.getElementById("spinnerLoad").style.display = "";
 
-  const respuesta = await fetch("/info", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      url: url,
-    }),
-  });
+  try {
+    const respuesta = await fetch("/info", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ url }),
+    });
 
-  const datos = await respuesta.json();
+    const datos = await respuesta.json();
+    if (!respuesta.ok) {
+      throw new Error(datos.error || datos.mensaje || "No se pudo obtener la información.");
+    }
+
   const minutos = Math.floor(datos.duracion / 60);
   const segundos = (datos.duracion % 60).toString().padStart(2, "0");
   tituloVideo = datos.titulo;
@@ -162,8 +385,6 @@ async function buscar() {
   document.getElementById("año").textContent = `año ` + datos.año;
   document.getElementById("duration").textContent =
     `Duracion: ${minutos}:${segundos}`;
-
-  loader.style.display = "none";
 
   const mejorAudio = datos.formatos
     .filter((f) => f.acodec !== "none")
@@ -239,10 +460,15 @@ async function buscar() {
 
   l1.innerHTML = render(audios, "descargarAudio");
   l2.innerHTML = render(videos, "descargarVideo");
+  } catch (error) {
+    document.getElementById("spinnerLoad").style.display = "none";
+    alert(error.message || "No se pudo consultar el enlace.");
+  }
 }
 
 async function descargarVideo(formato, tieneAudio) {
   const url = document.getElementById("url").value;
+  cancelRequested = false;
   mostrarResultado.style.display = "none";
   pantallaProgreso.style.display = "";
 
@@ -265,6 +491,7 @@ async function descargarVideo(formato, tieneAudio) {
   if (!respuesta.ok) {
     const error = await respuesta.json();
 
+    if (cancelRequested) return;
     alert(error.mensaje);
 
     return;
@@ -272,6 +499,7 @@ async function descargarVideo(formato, tieneAudio) {
 
   const blob = await respuesta.blob();
   localStorage.setItem("ultimaDescarga", tituloVideo);
+  saveToHistory(tituloVideo, "MP4");
   const enlace = URL.createObjectURL(blob);
   const a = document.createElement("a");
 
@@ -290,6 +518,7 @@ async function descargarVideo(formato, tieneAudio) {
 
 async function descargarAudio() {
   const url = document.getElementById("url").value;
+  cancelRequested = false;
 
   mostrarResultado.style.display = "none";
   pantallaProgreso.style.display = "";
@@ -311,6 +540,7 @@ async function descargarAudio() {
   if (!respuesta.ok) {
     const error = await respuesta.json();
 
+    if (cancelRequested) return;
     alert(error.mensaje);
 
     return;
@@ -318,6 +548,7 @@ async function descargarAudio() {
 
   const blob = await respuesta.blob();
   localStorage.setItem("ultimaDescarga", tituloVideo);
+  saveToHistory(tituloVideo, "MP3");
   const enlace = URL.createObjectURL(blob);
   const a = document.createElement("a");
 
@@ -337,6 +568,8 @@ async function descargarAudio() {
 const ultimaDescarga = localStorage.getItem("ultimaDescarga");
 
 lastTitle.textContent = ultimaDescarga || "Ninguna descarga";
+todayCount.textContent = `${getHistory().filter((item) => item.fecha === new Date().toLocaleDateString("es-VE", { day: "2-digit", month: "short", year: "numeric" })).length} canciones`;
+renderHistory();
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
